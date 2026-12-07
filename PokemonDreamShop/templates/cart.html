@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Корзина | Pokemon Dream Shop{% endblock %}
+
+{% block content %}
+<section class="section-heading">
+    <p class="eyebrow">Покупка</p>
+    <h1>Корзина</h1>
+</section>
+
+{% if items %}
+    <form method="post" class="cart-layout">
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Товар</th>
+                        <th>Цена</th>
+                        <th>Количество</th>
+                        <th>Сумма</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                        <tr>
+                            <td><a class="product-title-link" href="{{ url_for('product_detail', product_id=item.product.id) }}">{{ item.product.name }}</a></td>
+                            <td>{{ item.product.price }} ₽</td>
+                            <td>
+                                <input
+                                    type="number"
+                                    name="quantity_{{ item.product.id }}"
+                                    value="{{ item.quantity }}"
+                                    min="0"
+                                    max="{{ item.product.stock }}"
+                                >
+                            </td>
+                            <td>{{ item.subtotal }} ₽</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <aside class="summary">
+            <span>Итого</span>
+            <strong>{{ total }} ₽</strong>
+            <button type="submit">Обновить</button>
+            <a class="button secondary" href="{{ url_for('checkout') }}">Оформить заказ</a>
+        </aside>
+    </form>
+{% else %}
+    <p class="empty-state">Корзина пуста. Вернитесь в каталог и добавьте товары.</p>
+{% endif %}
+{% endblock %}

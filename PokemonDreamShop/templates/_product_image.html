@@ -1,0 +1,18 @@
+{% macro product_image(product, lazy=true) -%}
+    {% set images = {
+        'Пикачу': url_for('static', filename='images/pikachu-artwork.jpg'),
+        'Бульбазавр': url_for('static', filename='images/bulbasaur-artwork.jpg'),
+        'Чармандер': url_for('static', filename='images/charmander-artwork.jpg'),
+        'Сон «Алые грёзы»': url_for('static', filename='images/alyobuzovr-dream.png'),
+        'Сон «Волшебный лес»': url_for('static', filename='images/magic-forest.png'),
+        'Сон «Океан приключений»': url_for('static', filename='images/ocean-adventures.png'),
+        'Сон «Отдых на цветочной поляне»': url_for('static', filename='images/flower-meadow.png')
+    } %}
+    {% if product.name in images %}
+        <img src="{{ images[product.name] }}" alt="{{ product.name }}" loading="{{ 'lazy' if lazy else 'eager' }}"
+             onerror="this.hidden = true; this.nextElementSibling.hidden = false;">
+        <span class="image-fallback" hidden>{{ product.name[:1] }}</span>
+    {% else %}
+        <span class="image-fallback">{{ product.name[:1] }}</span>
+    {% endif %}
+{%- endmacro %}

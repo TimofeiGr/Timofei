@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Оформление заказа | Pokemon Dream Shop{% endblock %}
+
+{% block content %}
+<section class="section-heading">
+    <p class="eyebrow">Доставка</p>
+    <h1>Оформление заказа</h1>
+</section>
+
+<div class="checkout-layout">
+    <form method="post" class="form-card">
+        <label>
+            ФИО покупателя
+            <input type="text" name="customer_name" required>
+        </label>
+        <label>
+            Телефон
+            <input type="tel" name="phone" required>
+        </label>
+        <label>
+            Адрес доставки
+            <textarea name="address" rows="4" required></textarea>
+        </label>
+        <button type="submit">Подтвердить заказ</button>
+    </form>
+
+    <aside class="summary">
+        <span>Состав заказа</span>
+        {% for item in items %}
+            <p>{{ item.product.name }} × {{ item.quantity }}</p>
+        {% endfor %}
+        <strong>{{ total }} ₽</strong>
+    </aside>
+</div>
+{% endblock %}

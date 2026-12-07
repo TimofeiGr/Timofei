@@ -1,0 +1,79 @@
+{% extends "product.html" %}
+{% from "_product_image.html" import product_image %}
+
+{% block product_presentation %}
+<article class="pokemon-product">
+    <header class="pokemon-heading">
+        <p class="category">Коллекция покемонов</p>
+        <h1>{{ product.name }}</h1>
+        <p class="detail-article">Артикул PDS-{{ '%04d'|format(product.id) }} <span aria-hidden="true">·</span> Pokemon Dream Shop</p>
+    </header>
+
+    <div class="pokemon-layout">
+        <div class="pokemon-media">
+            <button type="button" class="pokemon-photo" data-photo-open aria-label="Увеличить фото: {{ product.name }}" title="Увеличить фото" style="--accent: {{ product.accent_color }}">
+                {{ product_image(product, lazy=false) }}
+                <span class="photo-zoom" aria-hidden="true">⤢</span>
+            </button>
+            <p class="photo-caption">{{ product.name }} <span>Фото товара</span></p>
+        </div>
+
+        <div class="pokemon-overview">
+            <h2>О покемоне</h2>
+            <p>{{ product.description }}</p>
+            <dl class="product-specs pokemon-short-specs">
+                <div><dt>Категория</dt><dd>{{ product.category }}</dd></div>
+                <div><dt>Название</dt><dd>{{ product.name }}</dd></div>
+                <div><dt>Артикул</dt><dd>PDS-{{ '%04d'|format(product.id) }}</dd></div>
+            </dl>
+            <a class="detail-description-link" href="#description">Все характеристики</a>
+        </div>
+
+        <aside class="pokemon-buy" aria-label="Покупка товара">
+            <span class="purchase-label">Цена за 1 шт.</span>
+            <strong class="pokemon-price">{{ '{:,}'.format(product.price).replace(',', ' ') }} ₽</strong>
+            <p class="pokemon-stock {% if product.stock == 0 %}unavailable{% endif %}">
+                <span class="stock-dot" aria-hidden="true"></span>
+                {% if product.stock > 0 %}В наличии · {{ product.stock }} шт.{% else %}Нет в наличии{% endif %}
+            </p>
+            <form method="post" action="{{ url_for('add_to_cart', product_id=product.id) }}">
+                <button type="submit" {% if product.stock == 0 or in_cart >= product.stock %}disabled{% endif %}>
+                    {% if product.stock == 0 %}Нет в наличии
+                    {% elif in_cart >= product.stock %}Все доступные единицы в корзине
+                    {% elif in_cart %}Добавить ещё одну
+                    {% else %}Добавить в корзину{% endif %}
+                </button>
+            </form>
+            {% if in_cart %}
+                <p class="cart-quantity">В вашей корзине: {{ in_cart }} шт.</p>
+                <a class="button secondary" href="{{ url_for('cart') }}">Перейти в корзину</a>
+            {% endif %}
+            <div class="pokemon-seller"><span>Магазин</span><strong>Pokemon Dream Shop</strong></div>
+        </aside>
+    </div>
+</article>
+
+<section id="description" class="detail-description pokemon-description" aria-labelledby="description-heading">
+    <div>
+        <h2 id="description-heading">Описание</h2>
+        <p>{{ product.description }}</p>
+    </div>
+    <div>
+        <h2>Характеристики</h2>
+        <dl class="product-specs">
+            <div><dt>Название</dt><dd>{{ product.name }}</dd></div>
+            <div><dt>Категория</dt><dd>{{ product.category }}</dd></div>
+            <div><dt>Артикул</dt><dd>PDS-{{ '%04d'|format(product.id) }}</dd></div>
+            <div><dt>Наличие</dt><dd>{% if product.stock > 0 %}В наличии{% else %}Нет в наличии{% endif %}</dd></div>
+            <div><dt>Количество</dt><dd>{{ product.stock }} шт.</dd></div>
+        </dl>
+    </div>
+</section>
+
+<dialog class="product-photo-dialog" aria-label="Фото товара: {{ product.name }}">
+    <button type="button" class="photo-close" data-photo-close aria-label="Закрыть фото" title="Закрыть фото">×</button>
+    <div class="expanded-photo" style="--accent: {{ product.accent_color }}">{{ product_image(product, lazy=false) }}</div>
+    <p>{{ product.name }}</p>
+</dialog>
+<script src="{{ url_for('static', filename='js/product-photo.js') }}" defer></script>
+{% endblock %}

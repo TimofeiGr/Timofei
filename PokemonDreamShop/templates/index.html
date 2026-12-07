@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_product_image.html" import product_image %}
+
+{% block title %}Каталог товаров | Pokemon Dream Shop{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div>
+        <p class="eyebrow">Покемоны и сновидения</p>
+        <h1>Pokemon Dream Shop</h1>
+        <p>
+            Выберите своего покемона или сон: путешествие по океану,
+            прогулку по волшебному лесу или отдых на цветочной поляне.
+        </p>
+    </div>
+    <div class="hero-panel">
+        <span>Каталог</span>
+        <strong>{{ products|length }}</strong>
+        <small>товаров найдено</small>
+    </div>
+</section>
+
+<form class="filters" method="get">
+    <input type="search" name="search" value="{{ search }}" placeholder="Поиск по названию или описанию">
+    <select name="category">
+        <option value="">Все категории</option>
+        {% for item in categories %}
+            <option value="{{ item.category }}" {% if selected_category == item.category %}selected{% endif %}>
+                {{ item.category }}
+            </option>
+        {% endfor %}
+    </select>
+    <button type="submit">Найти</button>
+</form>
+
+<section class="product-grid" aria-label="Каталог товаров">
+    {% for product in products %}
+        <article class="product-card">
+            <a class="product-visual" href="{{ url_for('product_detail', product_id=product.id) }}" style="--accent: {{ product.accent_color }}" aria-label="{{ product.name }} — подробнее">
+                {{ product_image(product) }}
+            </a>
+            <div class="product-body">
+                <p class="category">{{ product.category }}</p>
+                <h2><a class="product-title-link" href="{{ url_for('product_detail', product_id=product.id) }}">{{ product.name }}</a></h2>
+                <p>{{ product.description }}</p>
+                <div class="product-meta">
+                    {% if product.name != 'Сон «Алые грёзы»' %}<strong>{{ product.price }} ₽</strong>{% endif %}
+                    <span>{% if product.name == 'Сон «Алые грёзы»' %}Особенный сон{% else %}Остаток: {{ product.stock }}{% endif %}</span>
+                </div>
+                {% if product.name == 'Сон «Алые грёзы»' %}
+                    <strong>Бесценно</strong>
+                {% else %}
+                <form method="post" action="{{ url_for('add_to_cart', product_id=product.id) }}">
+                    <button type="submit" {% if product.stock == 0 %}disabled{% endif %}>
+                        Добавить в корзину
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </article>
+    {% else %}
+        <p class="empty-state">По заданным условиям товары не найдены.</p>
+    {% endfor %}
+</section>
+{% endblock %}

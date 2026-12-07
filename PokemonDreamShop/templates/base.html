@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Pokemon Dream Shop{% endblock %}</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/shop-avatar.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header class="site-header">
+        <a class="brand" href="{{ url_for('index') }}">
+            <img class="brand-mark" src="{{ url_for('static', filename='images/shop-avatar.png') }}" alt="" width="42" height="42">
+            <span>
+                <strong>Pokemon Dream Shop</strong>
+                <small>интернет-магазин коллекционных товаров</small>
+            </span>
+        </a>
+        <nav class="top-nav">
+            <a href="{{ url_for('index') }}">Каталог</a>
+            <a href="{{ url_for('cart') }}">Корзина{% if cart_count %} ({{ cart_count }}){% endif %}</a>
+            <a href="{{ url_for('orders') }}">Заказы</a>
+        </nav>
+    </header>
+
+    <main class="page">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <section class="messages">
+                    {% for category, message in messages %}
+                        <div class="message message-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </section>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>
