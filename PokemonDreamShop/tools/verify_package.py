@@ -23,7 +23,8 @@ result = subprocess.run(
         "-c",
         'from app import app; c=app.test_client(); r=c.get("/"); '
         "assert r.status_code==200; assert r.get_data(as_text=True).count('class=\"product-card\"')==7; "
-        'assert c.get("/products/1").status_code==200; print("Clean runtime archive started successfully")',
+        'assert c.get("/products/1").status_code==200; assert c.get("/admin/login").status_code==200; '
+        'assert c.get("/admin").status_code==302; print("Clean runtime archive started successfully")',
     ],
     cwd=target,
     capture_output=True,
