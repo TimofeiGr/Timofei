@@ -44,13 +44,14 @@
                 <h2><a class="product-title-link" href="{{ url_for('product_detail', product_id=product.id) }}">{{ product.name }}</a></h2>
                 <p>{{ product.description }}</p>
                 <div class="product-meta">
-                    {% if product.name != 'Сон «Алые грёзы»' %}<strong>{{ product.price }} ₽</strong>{% endif %}
-                    <span>{% if product.name == 'Сон «Алые грёзы»' %}Особенный сон{% else %}Остаток: {{ product.stock }}{% endif %}</span>
+                    {% if product.is_purchasable %}<strong>{{ product.price }} ₽</strong>{% endif %}
+                    <span>{% if not product.is_purchasable %}Особенный сон{% else %}Остаток: {{ product.stock }}{% endif %}</span>
                 </div>
-                {% if product.name == 'Сон «Алые грёзы»' %}
+                {% if not product.is_purchasable %}
                     <strong>Бесценно</strong>
                 {% else %}
                 <form method="post" action="{{ url_for('add_to_cart', product_id=product.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" {% if product.stock == 0 %}disabled{% endif %}>
                         Добавить в корзину
                     </button>

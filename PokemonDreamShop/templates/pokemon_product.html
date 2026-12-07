@@ -37,6 +37,7 @@
                 {% if product.stock > 0 %}В наличии · {{ product.stock }} шт.{% else %}Нет в наличии{% endif %}
             </p>
             <form method="post" action="{{ url_for('add_to_cart', product_id=product.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" {% if product.stock == 0 or in_cart >= product.stock %}disabled{% endif %}>
                     {% if product.stock == 0 %}Нет в наличии
                     {% elif in_cart >= product.stock %}Все доступные единицы в корзине

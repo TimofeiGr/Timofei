@@ -1,0 +1,3 @@
+-r requirements.txt
+ruff==0.14.3
+coverage==7.10.7

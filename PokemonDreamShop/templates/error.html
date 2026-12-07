@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Ошибка | Pokemon Dream Shop{% endblock %}
+{% block content %}
+<section class="section-heading"><h1>{{ message }}</h1></section>
+<a class="button" href="{{ url_for('index') }}">В каталог</a>
+{% endblock %}

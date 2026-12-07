@@ -10,17 +10,19 @@
 
 <div class="checkout-layout">
     <form method="post" class="form-card">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="quote_token" value="{{ quote_token }}">
         <label>
             ФИО покупателя
-            <input type="text" name="customer_name" required>
+            <input type="text" name="customer_name" value="{{ contacts.get('customer_name', '') }}" maxlength="100" required>
         </label>
         <label>
             Телефон
-            <input type="tel" name="phone" required>
+            <input type="tel" name="phone" value="{{ contacts.get('phone', '') }}" maxlength="32" required>
         </label>
         <label>
             Адрес доставки
-            <textarea name="address" rows="4" required></textarea>
+            <textarea name="address" rows="4" maxlength="300" required>{{ contacts.get('address', '') }}</textarea>
         </label>
         <button type="submit">Подтвердить заказ</button>
     </form>
