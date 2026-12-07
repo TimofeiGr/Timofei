@@ -1,0 +1,94 @@
+{
+  "date": "2026-10-28",
+  "local": {
+    "tests": 82,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "duration_s": 3.774,
+    "external": false,
+    "successful": true
+  },
+  "external": {
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "duration_s": 1.126,
+    "external": true,
+    "successful": true
+  },
+  "coverage": {
+    "covered_lines": 477,
+    "num_statements": 484,
+    "percent_covered": 97.97979797979798,
+    "percent_covered_display": "98",
+    "missing_lines": 7,
+    "excluded_lines": 0,
+    "num_branches": 110,
+    "num_partial_branches": 5,
+    "covered_branches": 105,
+    "missing_branches": 5
+  },
+  "load": [
+    {
+      "route": "/",
+      "requests": 100,
+      "concurrent": 5,
+      "failures": 0,
+      "mean_ms": 25.29,
+      "p95_ms": 35.16,
+      "elapsed_s": 0.51
+    },
+    {
+      "route": "/products/1",
+      "requests": 100,
+      "concurrent": 5,
+      "failures": 0,
+      "mean_ms": 13.77,
+      "p95_ms": 28.66,
+      "elapsed_s": 0.29
+    }
+  ],
+  "migration": {
+    "original_values_preserved": true,
+    "rows": {
+      "products": 7,
+      "orders": 2,
+      "order_items": 3
+    },
+    "sha256": "51a5dca9ba3646a6dd686fa4e9c50e578b406b4a59c5107ac6d31ef8b652f2da"
+  },
+  "package": {
+    "success": true,
+    "runtime_files": 35,
+    "tests_excluded": true,
+    "databases_excluded": true,
+    "clean_environment": true
+  },
+  "browser": {
+    "passed": true,
+    "viewports": [
+      320,
+      390,
+      900,
+      1440
+    ],
+    "checks": [
+      "checkout",
+      "zoom",
+      "local images",
+      "priceless",
+      "no horizontal overflow"
+    ]
+  },
+  "quality": {
+    "ruff_check": "passed",
+    "ruff_format_check": "passed"
+  },
+  "limitations": [
+    "Local development server only",
+    "Performance threshold is an assumption",
+    "No production deployment or account recovery audit"
+  ]
+}

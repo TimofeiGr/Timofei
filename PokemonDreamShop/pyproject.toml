@@ -1,7 +1,7 @@
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-exclude = [".venv", "coursework_build"]
+exclude = [".venv", "coursework_build", "artifacts", "dist", "node_modules"]
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I"]
