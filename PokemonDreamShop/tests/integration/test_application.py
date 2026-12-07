@@ -1,4 +1,5 @@
 import re
+import secrets
 import sqlite3
 import tempfile
 import unittest
@@ -29,7 +30,12 @@ class ApplicationTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(dir=directory)
         self.path = Path(self.temp.name) / "test.db"
         self.app = create_app(
-            dict(ADMIN_PASSWORD=secrets.token_urlsafe(32), TESTING=True, SECRET_KEY="integration-secret", DATABASE_PATH=self.path)
+            dict(
+                ADMIN_PASSWORD=secrets.token_urlsafe(32),
+                TESTING=True,
+                SECRET_KEY="integration-secret",
+                DATABASE_PATH=self.path,
+            )
         )
         self.client = self.app.test_client()
         self.client.get("/")
