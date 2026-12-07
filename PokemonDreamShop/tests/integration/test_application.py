@@ -29,7 +29,7 @@ class ApplicationTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(dir=directory)
         self.path = Path(self.temp.name) / "test.db"
         self.app = create_app(
-            dict(TESTING=True, SECRET_KEY="integration-secret", DATABASE_PATH=self.path)
+            dict(ADMIN_PASSWORD=secrets.token_urlsafe(32), TESTING=True, SECRET_KEY="integration-secret", DATABASE_PATH=self.path)
         )
         self.client = self.app.test_client()
         self.client.get("/")
@@ -54,6 +54,13 @@ class ApplicationTests(unittest.TestCase):
             phone="7000",
             address="Test address",
             quote_token=hidden(text, "quote_token"),
+        )
+
+    def login_admin(self):
+        return self.post(
+            "/admin/login",
+            {"username": "admin", "password": self.app.config["ADMIN_PASSWORD"]},
+            follow_redirects=True,
         )
 
     def test_catalog_and_local_images(self):
@@ -111,10 +118,10 @@ class ApplicationTests(unittest.TestCase):
     def test_empty_checkout(self):
         self.assertEqual(self.client.get("/checkout").status_code, 302)
 
-    def test_order_persists_snapshot_stock_and_clears_cart(self):
+    def test_order_persists_snapshot_and_clears_cart(self):
         data = self.checkout_data()
         self.post("/checkout", data)
-        self.assertEqual(self.sql("SELECT stock FROM products WHERE id=1")[0][0], 17)
+        self.assertEqual(self.sql("SELECT stock FROM products WHERE id=1")[0][0], 18)
         self.assertEqual(self.sql("SELECT quantity, price FROM order_items")[0][:], (1, 1990))
         with self.client.session_transaction() as session:
             self.assertEqual(session["cart"], {})
@@ -137,16 +144,16 @@ class ApplicationTests(unittest.TestCase):
         self.post("/checkout", data)
         self.assertEqual(self.sql("SELECT total FROM orders")[0][0], 2500)
 
-    def test_stock_change_is_safe(self):
+    def test_unavailable_product_is_rejected(self):
         data = self.checkout_data()
-        self.sql("UPDATE products SET stock=0 WHERE id=1")
-        self.assertIn("доступно 0", self.post("/checkout", data).get_data(as_text=True))
+        self.sql("UPDATE products SET is_purchasable=0 WHERE id=1")
+        self.assertEqual(self.post("/checkout", data).status_code, 302)
         self.assertFalse(self.sql("SELECT * FROM orders"))
 
     def test_db_failure_rolls_back_everything(self):
         data = self.checkout_data()
         with patch.object(
-            ProductRepository, "decrease_stock", side_effect=sqlite3.OperationalError("simulated")
+            OrderRepository, "insert", side_effect=sqlite3.OperationalError("simulated")
         ):
             self.assertEqual(self.post("/checkout", data).status_code, 200)
         self.assertFalse(self.sql("SELECT * FROM orders"))
@@ -160,7 +167,7 @@ class ApplicationTests(unittest.TestCase):
         self.post("/checkout", data)
         self.post("/checkout", data)
         self.assertEqual(len(self.sql("SELECT * FROM orders")), 1)
-        self.assertEqual(self.sql("SELECT stock FROM products WHERE id=1")[0][0], 17)
+        self.assertEqual(self.sql("SELECT stock FROM products WHERE id=1")[0][0], 18)
 
     def test_other_browser_cannot_read_order(self):
         self.post("/checkout", self.checkout_data())
@@ -212,7 +219,7 @@ class ApplicationTests(unittest.TestCase):
                 "INSERT INTO order_items(order_id,product_id,quantity,price) VALUES(999,1,1,1)"
             )
 
-    def test_concurrent_last_unit(self):
+    def test_concurrent_orders_keep_data_consistent(self):
         self.sql("UPDATE products SET stock=1 WHERE id=1")
 
         def place(owner):
@@ -235,8 +242,8 @@ class ApplicationTests(unittest.TestCase):
 
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(place, ["owner-a", "owner-b"]))
-        self.assertCountEqual(results, ["success", "stock-error"])
-        self.assertEqual(self.sql("SELECT stock FROM products WHERE id=1")[0][0], 0)
+        self.assertCountEqual(results, ["success", "success"])
+        self.assertEqual(self.sql("SELECT stock FROM products WHERE id=1")[0][0], 1)
 
     def test_legacy_migration_preserves_data(self):
         old = Path(self.temp.name) / "old.db"
@@ -305,3 +312,100 @@ class ApplicationTests(unittest.TestCase):
         data = self.checkout_data()
         self.sql("UPDATE products SET is_purchasable=0 WHERE id=1")
         self.assertEqual(self.post("/checkout", data).status_code, 302)
+
+    def test_admin_login_and_logout(self):
+        self.assertIn(
+            "Неверный",
+            self.post("/admin/login", {"username": "bad", "password": "bad"}).get_data(
+                as_text=True
+            ),
+        )
+        self.assertIn("Управление магазином", self.login_admin().get_data(as_text=True))
+        token = hidden(self.client.get("/admin").get_data(as_text=True), "csrf_token")
+        self.client.post("/admin/logout", data={"csrf_token": token})
+        self.assertEqual(self.client.get("/admin").status_code, 302)
+
+    def test_admin_product_lifecycle(self):
+        self.login_admin()
+        page = self.client.get("/admin/products/new").get_data(as_text=True)
+        token = hidden(page, "csrf_token")
+        values = dict(
+            csrf_token=token,
+            name="Тестовый товар",
+            description="Описание",
+            category="Тест",
+            price="100",
+            stock="0",
+            accent_color="#123456",
+            is_purchasable="on",
+        )
+        response = self.client.post("/admin/products/new", data=values, follow_redirects=True)
+        self.assertIn("Товар создан", response.get_data(as_text=True))
+        product_id = self.sql("SELECT id FROM products WHERE name = ?", ("Тестовый товар",))[0][0]
+        page = self.client.get(f"/admin/products/{product_id}/edit").get_data(as_text=True)
+        values["csrf_token"] = hidden(page, "csrf_token")
+        values["name"] = "Изменённый товар"
+        self.client.post(f"/admin/products/{product_id}/edit", data=values)
+        self.assertEqual(
+            self.sql("SELECT name FROM products WHERE id = ?", (product_id,))[0][0],
+            "Изменённый товар",
+        )
+        page = self.client.get("/admin").get_data(as_text=True)
+        self.client.post(
+            f"/admin/products/{product_id}/hide", data={"csrf_token": hidden(page, "csrf_token")}
+        )
+        self.assertNotIn("Изменённый товар", self.client.get("/").get_data(as_text=True))
+        self.post(f"/admin/products/{product_id}/restore", {})
+        self.assertIn("Изменённый товар", self.client.get("/").get_data(as_text=True))
+
+    def test_admin_sees_order_snapshot(self):
+        self.post("/checkout", self.checkout_data())
+        row = self.sql("SELECT product_id, product_name, quantity, price FROM order_items")[0]
+        self.assertTrue(row[1])
+        self.login_admin()
+        page = self.client.get("/admin").get_data(as_text=True)
+        self.assertIn(f"{row[1]} · {row[2]} шт. × {row[3]} ₽", page)
+
+    def test_admin_changes_order_status(self):
+        self.post("/checkout", self.checkout_data())
+        order_id = self.sql("SELECT id FROM orders")[0][0]
+        self.login_admin()
+        page = self.client.get("/admin").get_data(as_text=True)
+        self.client.post(
+            f"/admin/orders/{order_id}/status",
+            data={"csrf_token": hidden(page, "csrf_token"), "status": "processed"},
+        )
+        self.assertEqual(
+            self.sql("SELECT status FROM orders WHERE id = ?", (order_id,))[0][0], "processed"
+        )
+        page = self.client.get("/admin").get_data(as_text=True)
+        self.client.post(
+            f"/admin/orders/{order_id}/status",
+            data={"csrf_token": hidden(page, "csrf_token"), "status": "cancelled"},
+        )
+        self.assertEqual(
+            self.sql("SELECT status FROM orders WHERE id = ?", (order_id,))[0][0], "processed"
+        )
+
+    def test_cancel_new_order_is_final(self):
+        self.post("/checkout", self.checkout_data())
+        order_id = self.sql("SELECT id FROM orders")[0][0]
+        self.login_admin()
+        for status in ("cancelled", "new", "processed"):
+            self.post(f"/admin/orders/{order_id}/status", {"status": status})
+            self.assertEqual(
+                self.sql("SELECT status FROM orders WHERE id=?", (order_id,))[0][0], "cancelled"
+            )
+
+    def test_hidden_product_blocks_stale_checkout_and_direct_purchase(self):
+        data = self.checkout_data()
+        self.sql("UPDATE products SET is_visible=0 WHERE id=1")
+        self.assertEqual(self.client.get("/products/1").status_code, 404)
+        self.post("/checkout", data)
+        self.assertFalse(self.sql("SELECT id FROM orders"))
+        self.post("/cart/add/1")
+        self.post("/cart", {"quantity_1": "1"})
+        with self.client.session_transaction() as session:
+            self.assertFalse(session.get("cart"))
+        self.login_admin()
+        self.assertEqual(self.client.get("/admin/products/1/edit").status_code, 200)

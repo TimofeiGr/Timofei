@@ -17,6 +17,8 @@ def settings(overrides=None):
         SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE") == "1",
         MAX_CONTENT_LENGTH=16384,
         WTF_CSRF_TIME_LIMIT=3600,
+        ADMIN_USERNAME=os.environ.get("ADMIN_USERNAME", "admin"),
+        ADMIN_PASSWORD=os.environ.get("ADMIN_PASSWORD") or secrets.token_urlsafe(32),
     )
     config.update(overrides or {})
     if not config["SECRET_KEY"]:

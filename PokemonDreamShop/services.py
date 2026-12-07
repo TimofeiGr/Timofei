@@ -3,9 +3,9 @@
 import sqlite3
 
 from db import UnitOfWork
-from errors import PriceChanged, StockError, StorageError, ValidationError
+from errors import PriceChanged, StorageError, ValidationError
 from models import Cart, CartSummary, Order, OrderItem
-from policy import MAX_CART_ITEMS, ProductPolicy, validate_contacts
+from policy import MAX_CART_ITEMS, ProductPolicy, validate_contacts, validate_product
 
 
 class CatalogService:
@@ -93,9 +93,6 @@ class OrderService:
                     )
                 order = Order(**values, items=items)
                 order_id = self.orders.insert(order, owner, quote["key"])
-                for item in items:
-                    if not self.products.decrease_stock(item.product.id, item.quantity):
-                        raise StockError("Остаток изменился. Обновите корзину.")
                 return order_id, False
         except sqlite3.Error as error:
             raise StorageError(
@@ -104,3 +101,47 @@ class OrderService:
 
     def list_orders(self, owner):
         return self.orders.list_recent(owner)
+
+
+class AdminService:
+    """Administrative use cases: catalog maintenance and order lifecycle."""
+
+    STATUSES = {"processed", "cancelled"}
+
+    def __init__(self, products, orders, connection):
+        self.products, self.orders, self.connection = products, orders, connection
+
+    def products_list(self):
+        return self.products.all_for_admin()
+
+    def create_product(self, data):
+        with UnitOfWork(self.connection):
+            return self.products.create(validate_product(data))
+
+    def update_product(self, product_id, data):
+        with UnitOfWork(self.connection):
+            if not self.products.update(product_id, validate_product(data)):
+                raise ValidationError("Товар не найден.")
+
+    def hide_product(self, product_id):
+        with UnitOfWork(self.connection):
+            if not self.products.hide(product_id):
+                raise ValidationError("Товар не найден.")
+
+    def restore_product(self, product_id):
+        with UnitOfWork(self.connection):
+            if not self.products.restore(product_id):
+                raise ValidationError("Товар не найден.")
+
+    def order_items(self):
+        return self.orders.items_by_order()
+
+    def orders_list(self):
+        return self.orders.all_for_admin()
+
+    def change_status(self, order_id, status):
+        if status not in self.STATUSES:
+            raise ValidationError("Недопустимый статус заказа.")
+        with UnitOfWork(self.connection):
+            if not self.orders.update_status(order_id, status):
+                raise ValidationError("Заказ отсутствует или его обработка уже завершена.")

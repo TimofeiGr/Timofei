@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ "Изменение товара" if product else "Новый товар" }} | Pokemon Dream Shop{% endblock %}
+{% block content %}
+<section class="section-heading"><p class="eyebrow">Администратор</p><h1>{{ "Изменение товара" if product else "Новый товар" }}</h1></section>
+<form method="post" class="form-card">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>Название<input name="name" maxlength="100" value="{{ request.form.get('name', product.name if product else '') }}" required></label>
+<label>Описание<textarea name="description" maxlength="600" rows="5" required>{{ request.form.get('description', product.description if product else '') }}</textarea></label>
+<label>Категория<input name="category" maxlength="80" value="{{ request.form.get('category', product.category if product else '') }}" required></label>
+<label>Цена<input name="price" inputmode="numeric" value="{{ request.form.get('price', product.price if product else '') }}" required></label>
+<label>Количество для проверки доступности<input name="stock" inputmode="numeric" value="{{ request.form.get('stock', product.stock if product else '0') }}" required></label>
+<label>Цвет карточки<input name="accent_color" value="{{ request.form.get('accent_color', product.accent_color if product else '#7c8cff') }}"></label>
+<label class="check-label"><input type="checkbox" name="is_purchasable" {% if request.form.get('is_purchasable') or (not request.form and (not product or product.is_purchasable)) %}checked{% endif %}> Товар можно купить</label>
+<button type="submit">Сохранить</button>
+</form>
+{% endblock %}

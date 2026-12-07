@@ -48,12 +48,16 @@ class Database:
                 r[0]
                 for r in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
             }
-            needs_migration = "products" in tables and "is_purchasable" not in {
-                r[1] for r in connection.execute("PRAGMA table_info(products)")
-            }
+            product_columns = {r[1] for r in connection.execute("PRAGMA table_info(products)")}
+            needs_migration = "products" in tables and "is_purchasable" not in product_columns
             order_columns = {r[1] for r in connection.execute("PRAGMA table_info(orders)")}
+            item_columns = {r[1] for r in connection.execute("PRAGMA table_info(order_items)")}
+            migrate_names = "order_items" in tables and "product_name" not in item_columns
             if existed and (
-                needs_migration or ("orders" in tables and "owner_token" not in order_columns)
+                migrate_names
+                or needs_migration
+                or ("products" in tables and "is_visible" not in product_columns)
+                or ("orders" in tables and "owner_token" not in order_columns)
             ):
                 backup_dir = self.path.parent / "backups"
                 backup_dir.mkdir(exist_ok=True)
@@ -62,6 +66,13 @@ class Database:
                     connection.backup(destination)
             connection.executescript((ROOT / "database/schema.sql").read_text(encoding="utf-8"))
             with UnitOfWork(connection):
+                if migrate_names:
+                    connection.execute("ALTER TABLE order_items ADD COLUMN product_name TEXT")
+                    # An older order can only recover the name available at migration time.
+                    connection.execute(
+                        "UPDATE order_items SET product_name = "
+                        "(SELECT name FROM products WHERE products.id = order_items.product_id)"
+                    )
                 if needs_migration:
                     connection.execute(
                         "ALTER TABLE products ADD COLUMN is_purchasable INTEGER NOT NULL DEFAULT 1 CHECK (is_purchasable IN (0, 1))"
@@ -70,6 +81,10 @@ class Database:
                     connection.execute(
                         "UPDATE products SET is_purchasable = 0 WHERE name = ?",
                         ("Сон «Алые грёзы»",),
+                    )
+                if "products" in tables and "is_visible" not in product_columns:
+                    connection.execute(
+                        "ALTER TABLE products ADD COLUMN is_visible INTEGER NOT NULL DEFAULT 1 CHECK (is_visible IN (0, 1))"
                     )
                 for column in ("owner_token", "request_key"):
                     if "orders" in tables and column not in order_columns:

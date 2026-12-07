@@ -48,3 +48,28 @@ def validate_contacts(data: dict) -> dict[str, str]:
             raise ValidationError(f"{label}: не более {limit} символов.")
         result[key] = value
     return result
+
+
+def validate_product(data: dict) -> dict:
+    """Validate administrator input before it reaches SQL."""
+    text_fields = (
+        ("name", "Название", 100),
+        ("description", "Описание", 600),
+        ("category", "Категория", 80),
+    )
+    result = {}
+    for key, label, limit in text_fields:
+        value = str(data.get(key, "")).strip()
+        if not value or len(value) > limit:
+            raise ValidationError(f"{label}: от 1 до {limit} символов.")
+        result[key] = value
+    for key, label in (("price", "Цена"), ("stock", "Количество")):
+        raw = str(data.get(key, ""))
+        if not raw.isascii() or not raw.isdigit() or int(raw) > 999999:
+            raise ValidationError(f"{label} должна быть целым числом от 0 до 999999.")
+        result[key] = int(raw)
+    if result["price"] <= 0:
+        raise ValidationError("Цена должна быть больше нуля.")
+    result["accent_color"] = str(data.get("accent_color", "#7c8cff")).strip() or "#7c8cff"
+    result["is_purchasable"] = 1 if data.get("is_purchasable") else 0
+    return result

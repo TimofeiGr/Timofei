@@ -30,7 +30,7 @@
                         <td>{{ order.phone }}</td>
                         <td>{{ order.address }}</td>
                         <td>{{ order.total }} ₽</td>
-                        <td>{{ order.status }}</td>
+                        <td>{{ order.status|order_status }}</td>
                         <td>{{ order.created_at }}</td>
                     </tr>
                 {% endfor %}

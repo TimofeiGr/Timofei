@@ -11,21 +11,79 @@ class ProductRepository:
     def model(row):
         return Product(**dict(row)) if row else None
 
-    def find(self, product_id):
+    def find(self, product_id, *, include_hidden=False):
         return self.model(
-            self.connection.execute("SELECT * FROM products WHERE id = ?", (product_id,)).fetchone()
+            self.connection.execute(
+                "SELECT * FROM products WHERE id = ? AND (is_visible = 1 OR ?)",
+                (product_id, include_hidden),
+            ).fetchone()
         )
 
     def search(self, query="", category=""):
         rows = self.connection.execute(
-            "SELECT * FROM products WHERE (CASEFOLD(name) LIKE ? OR CASEFOLD(description) LIKE ?) AND (? = ? OR category = ?) ORDER BY category, name",
+            "SELECT * FROM products WHERE is_visible = 1 AND (CASEFOLD(name) LIKE ? OR CASEFOLD(description) LIKE ?) AND (? = ? OR category = ?) ORDER BY category, name",
             (f"%{query.casefold()}%", f"%{query.casefold()}%", category, "", category),
         ).fetchall()
         return [self.model(r) for r in rows]
 
+    def all_for_admin(self):
+        return [
+            self.model(r)
+            for r in self.connection.execute("SELECT * FROM products ORDER BY id DESC").fetchall()
+        ]
+
+    def create(self, values):
+        cursor = self.connection.execute(
+            "INSERT INTO products (name, description, category, price, stock, accent_color, is_purchasable, is_visible) VALUES (?, ?, ?, ?, ?, ?, ?, 1)",
+            (
+                values["name"],
+                values["description"],
+                values["category"],
+                values["price"],
+                values["stock"],
+                values["accent_color"],
+                values["is_purchasable"],
+            ),
+        )
+        return cursor.lastrowid
+
+    def update(self, product_id, values):
+        return (
+            self.connection.execute(
+                "UPDATE products SET name=?, description=?, category=?, price=?, stock=?, accent_color=?, is_purchasable=? WHERE id=?",
+                (
+                    values["name"],
+                    values["description"],
+                    values["category"],
+                    values["price"],
+                    values["stock"],
+                    values["accent_color"],
+                    values["is_purchasable"],
+                    product_id,
+                ),
+            ).rowcount
+            == 1
+        )
+
+    def hide(self, product_id):
+        return (
+            self.connection.execute(
+                "UPDATE products SET is_visible = 0 WHERE id = ?", (product_id,)
+            ).rowcount
+            == 1
+        )
+
+    def restore(self, product_id):
+        return (
+            self.connection.execute(
+                "UPDATE products SET is_visible = 1 WHERE id = ?", (product_id,)
+            ).rowcount
+            == 1
+        )
+
     def categories(self):
         return self.connection.execute(
-            "SELECT DISTINCT category FROM products ORDER BY category"
+            "SELECT DISTINCT category FROM products WHERE is_visible = 1 ORDER BY category"
         ).fetchall()
 
     def decrease_stock(self, product_id, quantity):
@@ -54,8 +112,8 @@ class OrderRepository:
         )
         order_id = cursor.lastrowid
         self.connection.executemany(
-            "INSERT INTO order_items (order_id, product_id, quantity, price) VALUES (?, ?, ?, ?)",
-            [(order_id, i.product.id, i.quantity, i.price) for i in order.items],
+            "INSERT INTO order_items (order_id, product_id, product_name, quantity, price) VALUES (?, ?, ?, ?, ?)",
+            [(order_id, i.product.id, i.product.name, i.quantity, i.price) for i in order.items],
         )
         return order_id
 
@@ -64,3 +122,24 @@ class OrderRepository:
             "SELECT id, customer_name, phone, address, total, status, created_at FROM orders WHERE owner_token = ? ORDER BY created_at DESC, id DESC",
             (owner,),
         ).fetchall()
+
+    def all_for_admin(self):
+        return self.connection.execute(
+            "SELECT id, customer_name, phone, address, total, status, created_at FROM orders ORDER BY created_at DESC, id DESC"
+        ).fetchall()
+
+    def items_by_order(self):
+        grouped = {}
+        for row in self.connection.execute(
+            "SELECT order_id, product_name, quantity, price FROM order_items ORDER BY order_id, id"
+        ):
+            grouped.setdefault(row["order_id"], []).append(row)
+        return grouped
+
+    def update_status(self, order_id, status):
+        return (
+            self.connection.execute(
+                "UPDATE orders SET status = ? WHERE id = ? AND status = 'new'", (status, order_id)
+            ).rowcount
+            == 1
+        )

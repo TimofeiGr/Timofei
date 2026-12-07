@@ -226,11 +226,9 @@ class OrderServiceTests(unittest.TestCase):
             self.service.place(Cart({"1": 1}), self.contacts, self.token, "owner")
         self.connection.rollback.assert_called_once()
 
-    def test_conditional_update_failure_rolls_back(self):
-        self.products.decrease_stock.return_value = False
-        with self.assertRaises(StockError):
-            self.service.place(Cart({"1": 1}), self.contacts, self.token, "owner")
-        self.connection.rollback.assert_called_once()
+    def test_order_does_not_update_catalog_availability(self):
+        self.service.place(Cart({"1": 1}), self.contacts, self.token, "owner")
+        self.products.decrease_stock.assert_not_called()
 
     def test_idempotent_replay(self):
         self.orders.existing.return_value = {"id": 42}

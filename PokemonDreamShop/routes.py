@@ -1,5 +1,7 @@
 """HTTP adapters; SQL and business decisions live in other modules."""
 
+import hmac
+from functools import wraps
 from urllib.parse import urlsplit
 
 from flask import abort, current_app, flash, g, redirect, render_template, request, session, url_for
@@ -9,7 +11,7 @@ from errors import StorageError, ValidationError
 from models import Cart
 from repositories import OrderRepository, ProductRepository
 from security import QuoteSigner, owner_token
-from services import CartService, CatalogService, OrderService
+from services import AdminService, CartService, CatalogService, OrderService
 
 
 def components():
@@ -25,6 +27,23 @@ def components():
     )
 
 
+def admin_components():
+    if "db" not in g:
+        g.db = current_app.extensions["database"].connect()
+    return AdminService(ProductRepository(g.db), OrderRepository(g.db), g.db)
+
+
+def admin_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not session.get("is_admin"):
+            flash("Войдите как администратор.", "error")
+            return redirect(url_for("admin_login"))
+        return view(*args, **kwargs)
+
+    return wrapped
+
+
 def back_to_product():
     # Accept only product/catalog paths from our origin, never an external referrer.
     referrer = urlsplit(request.referrer or "")
@@ -36,9 +55,16 @@ def back_to_product():
 
 
 def register_routes(app):
+    @app.template_filter("order_status")
+    def order_status(value):
+        return {"new": "Новый", "processed": "Обработан", "cancelled": "Отменен"}.get(value, value)
+
     @app.context_processor
     def context():
-        return {"cart_count": sum(SessionCartStore(session).load().quantities.values())}
+        return {
+            "cart_count": sum(SessionCartStore(session).load().quantities.values()),
+            "is_admin": bool(session.get("is_admin")),
+        }
 
     @app.get("/")
     def index():
@@ -148,3 +174,95 @@ def register_routes(app):
         return render_template(
             "orders.html", orders=order_service.list_orders(owner_token(session))
         )
+
+    @app.route("/admin/login", methods=["GET", "POST"])
+    def admin_login():
+        if request.method == "POST":
+            username = request.form.get("username", "")
+            password = request.form.get("password", "")
+            valid = hmac.compare_digest(
+                username, current_app.config["ADMIN_USERNAME"]
+            ) and hmac.compare_digest(password, current_app.config["ADMIN_PASSWORD"])
+            if valid:
+                session.clear()
+                session["is_admin"] = True
+                flash("Вход администратора выполнен.", "success")
+                return redirect(url_for("admin_dashboard"))
+            flash("Неверный логин или пароль.", "error")
+        return render_template("admin_login.html")
+
+    @app.post("/admin/logout")
+    @admin_required
+    def admin_logout():
+        session.clear()
+        flash("Вы вышли из панели администратора.", "success")
+        return redirect(url_for("index"))
+
+    @app.get("/admin")
+    @admin_required
+    def admin_dashboard():
+        service = admin_components()
+        return render_template(
+            "admin_dashboard.html",
+            products=service.products_list(),
+            orders=service.orders_list(),
+            order_items=service.order_items(),
+        )
+
+    @app.route("/admin/products/new", methods=["GET", "POST"])
+    @admin_required
+    def admin_product_new():
+        if request.method == "POST":
+            try:
+                product_id = admin_components().create_product(request.form)
+                flash("Товар создан.", "success")
+                return redirect(url_for("admin_product_edit", product_id=product_id))
+            except ValidationError as error:
+                flash(str(error), "error")
+        return render_template("admin_product_form.html", product=None)
+
+    @app.route("/admin/products/<int:product_id>/edit", methods=["GET", "POST"])
+    @admin_required
+    def admin_product_edit(product_id):
+        products, _, _, _ = components()
+        product = products.find(product_id, include_hidden=True)
+        if product is None:
+            abort(404)
+        if request.method == "POST":
+            try:
+                admin_components().update_product(product_id, request.form)
+                flash("Карточка товара обновлена.", "success")
+                return redirect(url_for("admin_dashboard"))
+            except ValidationError as error:
+                flash(str(error), "error")
+        return render_template("admin_product_form.html", product=product)
+
+    @app.post("/admin/products/<int:product_id>/hide")
+    @admin_required
+    def admin_product_hide(product_id):
+        try:
+            admin_components().hide_product(product_id)
+            flash("Товар скрыт из каталога.", "success")
+        except ValidationError as error:
+            flash(str(error), "error")
+        return redirect(url_for("admin_dashboard"))
+
+    @app.post("/admin/products/<int:product_id>/restore")
+    @admin_required
+    def admin_product_restore(product_id):
+        try:
+            admin_components().restore_product(product_id)
+            flash("Товар возвращён в каталог.", "success")
+        except ValidationError as error:
+            flash(str(error), "error")
+        return redirect(url_for("admin_dashboard"))
+
+    @app.post("/admin/orders/<int:order_id>/status")
+    @admin_required
+    def admin_order_status(order_id):
+        try:
+            admin_components().change_status(order_id, request.form.get("status", ""))
+            flash("Статус заказа изменён.", "success")
+        except ValidationError as error:
+            flash(str(error), "error")
+        return redirect(url_for("admin_dashboard"))

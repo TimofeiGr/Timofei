@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Вход администратора | Pokemon Dream Shop{% endblock %}
+{% block content %}
+<section class="section-heading"><p class="eyebrow">Служебный раздел</p><h1>Вход администратора</h1></section>
+<form method="post" class="form-card narrow-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Логин<input name="username" autocomplete="username" required></label>
+    <label>Пароль<input type="password" name="password" autocomplete="current-password" required></label>
+    <button type="submit">Войти</button>
+</form>
+{% endblock %}

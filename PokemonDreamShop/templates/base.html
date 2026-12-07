@@ -20,6 +20,12 @@
             <a href="{{ url_for('index') }}">Каталог</a>
             <a href="{{ url_for('cart') }}">Корзина{% if cart_count %} ({{ cart_count }}){% endif %}</a>
             <a href="{{ url_for('orders') }}">Заказы</a>
+            {% if is_admin %}
+                <a href="{{ url_for('admin_dashboard') }}">Управление</a>
+                <form method="post" action="{{ url_for('admin_logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Выйти</button></form>
+            {% else %}
+                <a href="{{ url_for('admin_login') }}">Администратор</a>
+            {% endif %}
         </nav>
     </header>
 

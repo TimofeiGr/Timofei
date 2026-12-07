@@ -14,6 +14,7 @@ class Product:
     accent_color: str
     created_at: str
     is_purchasable: bool
+    is_visible: bool = True
 
     def available(self, quantity: int) -> bool:
         return self.is_purchasable and 0 < quantity <= self.stock
