@@ -1,15 +1,15 @@
 :root {
-    --bg: #f6f7fb;
-    --surface: #ffffff;
-    --text: #1d2433;
-    --muted: #687083;
-    --line: #dfe3eb;
-    --primary: #2563eb;
-    --primary-dark: #1d4ed8;
-    --success-bg: #e8f8ee;
-    --success-text: #126b36;
-    --error-bg: #fdecec;
-    --error-text: #9f1d1d;
+    --bg: #10142d;
+    --surface: #24223e;
+    --text: #f6f2ff;
+    --muted: #c9c4df;
+    --line: #494367;
+    --primary: #ffdb62;
+    --primary-dark: #edbd40;
+    --success-bg: #183b32;
+    --success-text: #9ee5bc;
+    --error-bg: #482737;
+    --error-text: #ffb6ba;
 }
 
 * {
@@ -18,7 +18,7 @@
 
 body {
     margin: 0;
-    background: var(--bg);
+    background: radial-gradient(ellipse at 75% 10%, #212043 0, transparent 58%), var(--bg);
     color: var(--text);
     font-family: Arial, Helvetica, sans-serif;
 }
@@ -38,7 +38,7 @@ a {
     gap: 24px;
     padding: 16px 7vw;
     border-bottom: 1px solid var(--line);
-    background: rgba(255, 255, 255, 0.94);
+    background: #12162e;
     backdrop-filter: blur(12px);
 }
 
@@ -68,6 +68,16 @@ a {
     flex-wrap: wrap;
     gap: 10px;
 }
+.top-nav form { margin: 0; }
+.top-nav form button { min-height: 42px; background: transparent; color: var(--text); }
+.top-nav form button:hover { background: #36304e; color: var(--primary-dark); }
+.narrow-form { max-width: 460px; }
+.inline-form { display: inline-flex; gap: 8px; align-items: center; margin: 0 0 0 8px; }
+.inline-form select { min-height: 36px; min-width: 120px; padding: 6px; }
+.inline-form button { min-height: 36px; padding: 0 10px; }
+.admin-section { margin-top: 38px; }
+.check-label { display: flex !important; align-items: center; gap: 10px; }
+.check-label input { width: auto; min-height: 18px; }
 
 .top-nav a,
 button,
@@ -80,7 +90,7 @@ button,
     border-radius: 8px;
     padding: 0 16px;
     background: var(--primary);
-    color: #ffffff;
+    color: #292135;
     cursor: pointer;
     font: inherit;
     font-weight: 700;
@@ -93,7 +103,7 @@ button,
 
 .top-nav a:hover,
 .button.secondary {
-    background: #e9eefb;
+    background: #36304e;
     color: var(--primary-dark);
 }
 
@@ -121,7 +131,7 @@ button:disabled {
     margin-bottom: 24px;
     padding: 42px;
     border-radius: 8px;
-    background: linear-gradient(135deg, #ffffff 0%, #edf6ff 58%, #fff7d7 100%);
+    background: linear-gradient(112deg, #30264f, #393363 62%, #252843);
     border: 1px solid var(--line);
 }
 
@@ -191,7 +201,7 @@ textarea {
     border: 1px solid var(--line);
     border-radius: 8px;
     padding: 10px 12px;
-    background: #ffffff;
+    background: #20223e;
     color: var(--text);
     font: inherit;
 }
@@ -331,7 +341,7 @@ td {
 }
 
 th {
-    background: #f0f3f9;
+    background: #302c49;
     font-size: 13px;
     text-transform: uppercase;
 }
@@ -445,7 +455,7 @@ a:focus-visible, button:focus-visible {
     display: grid;
     place-items: center;
     aspect-ratio: 1 / 1;
-    background: white;
+    background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 8px;
     overflow: hidden;
@@ -561,8 +571,8 @@ a:focus-visible, button:focus-visible {
 .pokemon-heading h1 { margin: 8px 0 10px; font-size: 34px; overflow-wrap: anywhere; }
 .pokemon-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
 .pokemon-media, .pokemon-overview, .pokemon-buy { min-width: 0; }
-.pokemon-photo { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--text); cursor: zoom-in; }
-.pokemon-photo:hover { background: #fff; border-color: #a1aabb; }
+.pokemon-photo { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); cursor: zoom-in; }
+.pokemon-photo:hover { background: var(--surface); border-color: #a1aabb; }
 .pokemon-photo img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
 .pokemon-photo .image-fallback, .expanded-photo .image-fallback { display: grid; place-items: center; width: 120px; height: 120px; background: var(--accent); border-radius: 8px; font-size: 56px; }
 .photo-zoom { position: absolute; right: 12px; bottom: 10px; font-size: 28px; line-height: 1; color: var(--muted); }
@@ -572,7 +582,7 @@ a:focus-visible, button:focus-visible {
 .pokemon-overview > p { margin: 0 0 22px; line-height: 1.65; }
 .pokemon-short-specs { margin-bottom: 20px; font-size: 13px; }
 .pokemon-short-specs div { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px; }
-.pokemon-buy { display: grid; gap: 16px; padding: 22px; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+.pokemon-buy { display: grid; gap: 16px; padding: 22px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
 .purchase-label { color: var(--muted); font-size: 13px; }
 .pokemon-price { font-size: 32px; line-height: 1.1; overflow-wrap: anywhere; }
 .pokemon-stock { display: flex; align-items: center; gap: 7px; margin: 0 0 4px; color: var(--success-text); font-size: 13px; }
@@ -583,10 +593,10 @@ a:focus-visible, button:focus-visible {
 .pokemon-seller { display: grid; gap: 6px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; }
 .pokemon-seller span { color: var(--muted); }
 .pokemon-description { margin-top: 40px; }
-.product-photo-dialog { width: min(920px, calc(100% - 24px)); max-height: calc(100dvh - 32px); padding: 48px 24px 20px; border: 0; border-radius: 8px; background: #fff; }
+.product-photo-dialog { width: min(920px, calc(100% - 24px)); max-height: calc(100dvh - 32px); padding: 48px 24px 20px; border: 0; border-radius: 8px; background: var(--surface); }
 .product-photo-dialog::backdrop { background: rgba(0, 0, 0, .72); }
-.photo-close { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; min-height: 40px; padding: 0; background: #edf0f5; color: var(--text); font-size: 28px; }
-.photo-close:hover { background: #dfe3eb; }
+.photo-close { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; min-height: 40px; padding: 0; background: #383150; color: var(--text); font-size: 28px; }
+.photo-close:hover { background: #494367; }
 .expanded-photo { display: grid; place-items: center; height: min(65dvh, 650px); }
 .expanded-photo img { max-width: 100%; width: 100%; height: 100%; object-fit: contain; }
 .product-photo-dialog > p { text-align: center; margin: 16px 0 0; }
@@ -636,3 +646,19 @@ a:focus-visible, button:focus-visible {
         gap: 0;
     }
 }
+
+.hero-panel { background: #211c3a; border-color: #645782; }
+.hero-panel strong { color: #ffdc70; }
+.hero .eyebrow { color: #ddc8ff; }
+input::placeholder, textarea::placeholder { color: #bbb6d0; }
+
+.product-card {
+    background: linear-gradient(150deg, #ddcff5, #c5aee4);
+    color: #281c40;
+    border-color: #81719b;
+}
+.product-body p, .product-meta span { color: #493958; }
+.product-body .category, .product-card .product-title-link:hover { color: #56416d; }
+.product-visual { background: linear-gradient(135deg, #9990bb, color-mix(in srgb, var(--accent) 32%, #8d7eaa)); }
+.product-photo-dialog { color: var(--text); }
+.button.secondary:hover { background: #48405f; }
