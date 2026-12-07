@@ -58,6 +58,22 @@ py -3.12 -m venv .venv
 Секрет нельзя помещать в Git или передавать другим людям.
 Flask development server не предназначен для публикации магазина в интернете.
 
+## Скрипты проекта
+
+Запускайте команды из папки магазина. Для файлов `.py` используйте Python из `.venv`.
+
+| Скрипт | Назначение |
+| --- | --- |
+| [`tools/run_checks.py`](tools/run_checks.py) | Запускает локальные тесты или сквозные HTTP-тесты с флагом `--external` и сохраняет результаты. |
+| [`tools/prepare_e2e.py`](tools/prepare_e2e.py) | Создаёт новую тестовую базу SQLite в `artifacts/`. |
+| [`tools/load_check.py`](tools/load_check.py) | Измеряет время ответа страниц каталога под нагрузкой. |
+| [`tools/verify_migration.py`](tools/verify_migration.py) | Применяет миграцию к существующей базе и проверяет сохранность исходных данных. |
+| [`tools/package_project.py`](tools/package_project.py) | Собирает ZIP-архивы исходников и приложения в `dist/`. |
+| [`tools/verify_package.py`](tools/verify_package.py) | Проверяет запуск приложения из ZIP-архива в отдельном окружении. |
+| [`tools/collect_results.py`](tools/collect_results.py) | Собирает результаты проверок в общий отчёт. |
+| [`infra/runner.py`](infra/runner.py) | Запускает локальную сборку и выкладку, показывает состояние и позволяет откатить версию. |
+| [`infra/status.ps1`](infra/status.ps1) | Показывает состояние локальных контуров Staging и Production. |
+
 ## Проверки кода и unit-тесты
 
 Нужен исходный комплект (shop-source.zip), а не только сборка приложения:
