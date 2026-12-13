@@ -47,7 +47,7 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(ProductPolicy.quantity("0"), 0)
 
     def test_quantity_maximum(self):
-        self.assertEqual(ProductPolicy.quantity("9999"), 9999)
+        self.assertEqual(ProductPolicy.quantity("99"), 99)
 
     def test_quantity_invalid(self):
         for value in ["-1", "1.5", "abc", "", "10000", "１", True, None, " 2 "]:
@@ -80,7 +80,10 @@ class PolicyTests(unittest.TestCase):
 
     def test_contacts_trimmed(self):
         self.assertEqual(
-            validate_contacts(dict(customer_name=" A ", phone=" 7 ", address=" C "))["phone"], "7"
+            validate_contacts(
+                dict(customer_name=" Ан ", phone=" +7 (999) 123-45-67 ", address=" C ")
+            )["phone"],
+            "+79991234567",
         )
 
     def test_contacts_missing(self):
@@ -88,13 +91,28 @@ class PolicyTests(unittest.TestCase):
             validate_contacts(dict(customer_name=" ", phone="7", address="A"))
 
     def test_contacts_length(self):
-        for field, limit in [("customer_name", 100), ("phone", 32), ("address", 300)]:
-            values = dict(customer_name="A", phone="7", address="B")
-            values[field] = "x" * limit
+        for field, limit in [("customer_name", 100), ("phone", 15), ("address", 300)]:
+            values = dict(customer_name="Ан", phone="70000000000", address="B")
+            values[field] = ("1" if field == "phone" else "x") * limit
             validate_contacts(values)
             values[field] += "x"
             with self.subTest(field=field), self.assertRaises(ValidationError):
                 validate_contacts(values)
+
+    def test_design_contact_boundaries(self):
+        for name, phone in [("Я", "79991234567"), ("Ан", "123456789"), ("Ан", "12345abc67890")]:
+            with self.subTest(name=name, phone=phone), self.assertRaises(ValidationError):
+                validate_contacts(dict(customer_name=name, phone=phone, address="Дом"))
+        for phone in ["1234567890", "+123456789012345"]:
+            self.assertEqual(
+                validate_contacts(dict(customer_name="Ан", phone=phone, address="Дом"))["phone"],
+                phone,
+            )
+
+    def test_design_quantity_limit(self):
+        self.assertEqual(ProductPolicy.quantity("99"), 99)
+        with self.assertRaises(ValidationError):
+            ProductPolicy.quantity("100")
 
 
 class StoreTests(unittest.TestCase):
@@ -197,7 +215,7 @@ class OrderServiceTests(unittest.TestCase):
         self.signer = QuoteSigner("test")
         self.service = OrderService(self.products, self.orders, self.connection, self.signer)
         self.token = self.signer.sign([[1, 1, 1990]], "owner")
-        self.contacts = dict(customer_name="A", phone="7", address="B")
+        self.contacts = dict(customer_name="Ан", phone="70000000000", address="B")
 
     def test_success_commits(self):
         self.assertEqual(

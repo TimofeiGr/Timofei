@@ -30,7 +30,7 @@ class ShopE2ETests(unittest.TestCase):
     def test_add_update_remove(self):
         self.browser.post("/cart/add/1")
         self.browser.post("/cart", {"quantity_1": "2"})
-        self.assertIn("3980 ₽", self.browser.get("/cart")[1])
+        self.assertIn("3980,00 ₽", self.browser.get("/cart")[1])
         self.browser.post("/cart", {"quantity_1": "0"})
         self.assertIn("Корзина пуста", self.browser.get("/cart")[1])
 
@@ -46,10 +46,10 @@ class ShopE2ETests(unittest.TestCase):
         )
         status, text, _ = self.browser.post("/checkout", data)
         self.assertEqual(status, 200)
-        self.assertIn(buyer, text)
+        self.assertIn("успешно оформлен", text)
         self.assertIn("Корзина пуста", self.browser.get("/cart")[1])
-        self.browser.post("/checkout", data)
-        self.assertEqual(self.browser.get("/orders")[1].count(buyer), 1)
+        self.assertIn("успешно оформлен", self.browser.post("/checkout", data)[1])
+        self.assertNotIn(buyer, self.browser.get("/orders")[1])
         self.assertNotIn(buyer, Browser(self.base).get("/orders")[1])
 
     def test_missing_contacts(self):

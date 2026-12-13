@@ -1,10 +1,10 @@
 """HTTP adapters; SQL and business decisions live in other modules."""
 
-import hmac
 from functools import wraps
 from urllib.parse import urlsplit
 
 from flask import abort, current_app, flash, g, redirect, render_template, request, session, url_for
+from werkzeug.security import check_password_hash
 
 from cart_store import SessionCartStore
 from errors import StorageError, ValidationError
@@ -55,6 +55,10 @@ def back_to_product():
 
 
 def register_routes(app):
+    @app.template_filter("rubles")
+    def rubles(kopecks):
+        return f"{kopecks // 100},{kopecks % 100:02d}"
+
     @app.template_filter("order_status")
     def order_status(value):
         return {"new": "Новый", "processed": "Обработан", "cancelled": "Отменен"}.get(value, value)
@@ -147,7 +151,7 @@ def register_routes(app):
                 if not repeated:
                     store.save(Cart())
                 flash(f"Заказ №{order_id} успешно оформлен.", "success")
-                return redirect(url_for("orders"))
+                return redirect(url_for("index"))
             except StorageError as error:
                 current_app.logger.error("Order storage failed: %s", type(error.__cause__).__name__)
                 flash(str(error), "error")
@@ -169,20 +173,21 @@ def register_routes(app):
         )
 
     @app.get("/orders")
+    @admin_required
     def orders():
-        _, _, _, order_service = components()
-        return render_template(
-            "orders.html", orders=order_service.list_orders(owner_token(session))
-        )
+        return redirect(url_for("admin_dashboard"))
 
     @app.route("/admin/login", methods=["GET", "POST"])
     def admin_login():
         if request.method == "POST":
             username = request.form.get("username", "")
             password = request.form.get("password", "")
-            valid = hmac.compare_digest(
-                username, current_app.config["ADMIN_USERNAME"]
-            ) and hmac.compare_digest(password, current_app.config["ADMIN_PASSWORD"])
+            password_hash = current_app.config["ADMIN_PASSWORD_HASH"]
+            valid = (
+                username == current_app.config["ADMIN_USERNAME"]
+                and password_hash
+                and check_password_hash(password_hash, password)
+            )
             if valid:
                 session.clear()
                 session["is_admin"] = True

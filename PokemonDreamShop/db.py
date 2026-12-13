@@ -54,7 +54,11 @@ class Database:
             item_columns = {r[1] for r in connection.execute("PRAGMA table_info(order_items)")}
             migrate_names = "order_items" in tables and "product_name" not in item_columns
             if existed and (
-                migrate_names
+                (
+                    "products" in tables
+                    and connection.execute("PRAGMA user_version").fetchone()[0] == 0
+                )
+                or migrate_names
                 or needs_migration
                 or ("products" in tables and "is_visible" not in product_columns)
                 or ("orders" in tables and "owner_token" not in order_columns)
@@ -100,3 +104,9 @@ class Database:
                         "INSERT INTO products (name, description, category, price, stock, accent_color, is_purchasable) VALUES (?, ?, ?, ?, ?, ?, ?)",
                         PRODUCTS,
                     )
+                # Older files and the original seed list express amounts in whole rubles.
+                if connection.execute("PRAGMA user_version").fetchone()[0] == 0:
+                    connection.execute("UPDATE products SET price = price * 100")
+                    connection.execute("UPDATE order_items SET price = price * 100")
+                    connection.execute("UPDATE orders SET total = total * 100")
+                    connection.execute("PRAGMA user_version = 1")

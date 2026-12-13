@@ -16,6 +16,8 @@ from importlib import metadata
 from pathlib import Path
 from urllib.request import urlopen
 
+from werkzeug.security import generate_password_hash
+
 ROOT = Path(__file__).resolve().parents[1]
 STATE = Path(os.environ["LOCALAPPDATA"]) / "PokemonDreamShopDelivery"
 PORTS = {"staging": 5161, "production": 5162}
@@ -77,10 +79,15 @@ def config(name):
                 DATABASE_PATH=str(folder / "shop.db"),
                 SECRET_KEY=secrets.token_hex(32),
                 ADMIN_USERNAME="admin",
-                ADMIN_PASSWORD=secrets.token_urlsafe(24),
+                ADMIN_PASSWORD_HASH=os.environ.get("ADMIN_PASSWORD_HASH")
+                or generate_password_hash(secrets.token_urlsafe(32)),
             ),
         )
-    return json.loads(path.read_text(encoding="utf8"))
+    values = json.loads(path.read_text(encoding="utf8"))
+    if "ADMIN_PASSWORD" in values:
+        values["ADMIN_PASSWORD_HASH"] = generate_password_hash(values.pop("ADMIN_PASSWORD"))
+        write_json(path, values)
+    return values
 
 
 def run(*args, cwd, env=None):

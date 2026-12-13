@@ -27,8 +27,7 @@ const path = require('path');
         await page.locator('[name=phone]').fill('70000000000');
         await page.locator('[name=address]').fill('Fictional test address');
         await page.getByRole('button', { name: 'Подтвердить заказ', exact: true }).click();
-        await page.getByRole('heading', { name: 'Мои заказы', exact: true }).waitFor();
-        await page.getByRole('cell', { name: 'Browser Test Buyer', exact: true }).waitFor();
+        await page.getByText(/Заказ №[0-9]+ успешно оформлен/).waitFor();
         await page.screenshot({ path: path.join(out, 'order.png'), fullPage: true });
         for (const width of [390, 320, 900]) {
             await page.setViewportSize({ width, height: 844 });

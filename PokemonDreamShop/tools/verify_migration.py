@@ -14,6 +14,7 @@ database = Database(ROOT / "database/shop.db")
 if not database.path.exists():
     raise SystemExit("Existing shop.db is required; no database was created")
 with closing(database.connect()) as connection:
+    old_rubles = connection.execute("PRAGMA user_version").fetchone()[0] == 0
     columns = {
         name: [r[1] for r in connection.execute(f"PRAGMA table_info({name})")]
         for name in ["products", "orders", "order_items"]
@@ -34,6 +35,13 @@ def snapshot():
 before = snapshot()
 database.initialize()
 after = snapshot()
+if old_rubles:
+    for table, field in [("products", "price"), ("orders", "total"), ("order_items", "price")]:
+        index = columns[table].index(field)
+        before[table] = [
+            tuple(value * 100 if i == index else value for i, value in enumerate(row))
+            for row in before[table]
+        ]
 assert before == after, "Original data changed during migration"
 result = dict(
     original_values_preserved=True,

@@ -14,11 +14,11 @@
         <input type="hidden" name="quote_token" value="{{ quote_token }}">
         <label>
             ФИО покупателя
-            <input type="text" name="customer_name" value="{{ contacts.get('customer_name', '') }}" maxlength="100" required>
+            <input type="text" name="customer_name" minlength="2" value="{{ contacts.get('customer_name', '') }}" maxlength="100" required>
         </label>
         <label>
             Телефон
-            <input type="tel" name="phone" value="{{ contacts.get('phone', '') }}" maxlength="32" required>
+            <input type="tel" name="phone" value="{{ contacts.get('phone', '') }}" placeholder="+7 (999) 123-45-67" required>
         </label>
         <label>
             Адрес доставки
@@ -32,7 +32,7 @@
         {% for item in items %}
             <p>{{ item.product.name }} × {{ item.quantity }}</p>
         {% endfor %}
-        <strong>{{ total }} ₽</strong>
+        <strong>{{ total|rubles }} ₽</strong>
     </aside>
 </div>
 {% endblock %}

@@ -21,7 +21,7 @@
         <p class="detail-article">Артикул: PDS-{{ '%04d'|format(product.id) }}</p>
         <p class="detail-intro">{{ product.description }}</p>
         <div class="detail-purchase">
-            <strong class="detail-price">{% if priceless %}Бесценно{% else %}{{ product.price }} ₽{% endif %}</strong>
+            <strong class="detail-price">{% if priceless %}Бесценно{% else %}{{ product.price|rubles }} ₽{% endif %}</strong>
             <p class="availability {% if product.stock == 0 and not priceless %}unavailable{% endif %}">
                 {% if priceless %}Особенный сон · не продаётся
                 {% elif product.stock == 0 %}Нет в наличии
@@ -75,7 +75,7 @@
             </a>
             <div class="product-body">
                 <h3><a class="product-title-link" href="{{ url_for('product_detail', product_id=item.id) }}">{{ item.name }}</a></h3>
-                <strong>{% if not item.is_purchasable %}Бесценно{% else %}{{ item.price }} ₽{% endif %}</strong>
+                <strong>{% if not item.is_purchasable %}Бесценно{% else %}{{ item.price|rubles }} ₽{% endif %}</strong>
             </div>
         </article>
         {% endfor %}

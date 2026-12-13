@@ -44,7 +44,7 @@
                 <h2><a class="product-title-link" href="{{ url_for('product_detail', product_id=product.id) }}">{{ product.name }}</a></h2>
                 <p>{{ product.description }}</p>
                 <div class="product-meta">
-                    {% if product.is_purchasable %}<strong>{{ product.price }} ₽</strong>{% endif %}
+                    {% if product.is_purchasable %}<strong>{{ product.price|rubles }} ₽</strong>{% endif %}
                     <span>{% if not product.is_purchasable %}Особенный сон{% else %}Остаток: {{ product.stock }}{% endif %}</span>
                 </div>
                 {% if not product.is_purchasable %}

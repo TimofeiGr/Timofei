@@ -31,7 +31,7 @@
 
         <aside class="pokemon-buy" aria-label="Покупка товара">
             <span class="purchase-label">Цена за 1 шт.</span>
-            <strong class="pokemon-price">{{ '{:,}'.format(product.price).replace(',', ' ') }} ₽</strong>
+            <strong class="pokemon-price">{{ product.price|rubles }} ₽</strong>
             <p class="pokemon-stock {% if product.stock == 0 %}unavailable{% endif %}">
                 <span class="stock-dot" aria-hidden="true"></span>
                 {% if product.stock > 0 %}В наличии · {{ product.stock }} шт.{% else %}Нет в наличии{% endif %}

@@ -8,6 +8,8 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
+from werkzeug.security import generate_password_hash
+
 from app import create_app
 from db import Database
 from errors import StockError
@@ -23,6 +25,10 @@ def hidden(text, name):
     return re.search(r'name="' + name + r'" value="([^"]+)"', text).group(1)
 
 
+TEST_PASSWORD = secrets.token_urlsafe(24)
+TEST_HASH = generate_password_hash(TEST_PASSWORD)
+
+
 class ApplicationTests(unittest.TestCase):
     def setUp(self):
         directory = ROOT / "artifacts" / "tmp"
@@ -31,7 +37,7 @@ class ApplicationTests(unittest.TestCase):
         self.path = Path(self.temp.name) / "test.db"
         self.app = create_app(
             dict(
-                ADMIN_PASSWORD=secrets.token_urlsafe(32),
+                ADMIN_PASSWORD_HASH=TEST_HASH,
                 TESTING=True,
                 SECRET_KEY="integration-secret",
                 DATABASE_PATH=self.path,
@@ -57,7 +63,7 @@ class ApplicationTests(unittest.TestCase):
         text = self.client.get("/checkout").get_data(as_text=True)
         return dict(
             customer_name="Test Buyer",
-            phone="7000",
+            phone="70000000000",
             address="Test address",
             quote_token=hidden(text, "quote_token"),
         )
@@ -65,7 +71,7 @@ class ApplicationTests(unittest.TestCase):
     def login_admin(self):
         return self.post(
             "/admin/login",
-            {"username": "admin", "password": self.app.config["ADMIN_PASSWORD"]},
+            {"username": "admin", "password": TEST_PASSWORD},
             follow_redirects=True,
         )
 
@@ -94,7 +100,7 @@ class ApplicationTests(unittest.TestCase):
     def test_add_and_total(self):
         self.post("/cart/add/1")
         self.post("/cart/add/1")
-        self.assertIn("3980 ₽", self.client.get("/cart").get_data(as_text=True))
+        self.assertIn("3980,00 ₽", self.client.get("/cart").get_data(as_text=True))
 
     def test_remove(self):
         self.post("/cart/add/1")
@@ -128,11 +134,11 @@ class ApplicationTests(unittest.TestCase):
         data = self.checkout_data()
         self.post("/checkout", data)
         self.assertEqual(self.sql("SELECT stock FROM products WHERE id=1")[0][0], 18)
-        self.assertEqual(self.sql("SELECT quantity, price FROM order_items")[0][:], (1, 1990))
+        self.assertEqual(self.sql("SELECT quantity, price FROM order_items")[0][:], (1, 199000))
         with self.client.session_transaction() as session:
             self.assertEqual(session["cart"], {})
         self.sql("UPDATE products SET price=2500 WHERE id=1")
-        self.assertEqual(self.sql("SELECT price FROM order_items")[0][0], 1990)
+        self.assertEqual(self.sql("SELECT price FROM order_items")[0][0], 199000)
 
     def test_missing_contact_preserves_cart(self):
         data = self.checkout_data()
@@ -177,7 +183,11 @@ class ApplicationTests(unittest.TestCase):
 
     def test_other_browser_cannot_read_order(self):
         self.post("/checkout", self.checkout_data())
-        self.assertIn("Test Buyer", self.client.get("/orders").get_data(as_text=True))
+        self.assertEqual(self.client.get("/orders").status_code, 302)
+        self.login_admin()
+        self.assertIn(
+            "Test Buyer", self.client.get("/orders", follow_redirects=True).get_data(as_text=True)
+        )
         stranger = self.app.test_client()
         self.assertNotIn("Test Buyer", stranger.get("/orders").get_data(as_text=True))
 
@@ -238,7 +248,7 @@ class ApplicationTests(unittest.TestCase):
                 try:
                     service.place(
                         Cart({"1": 1}),
-                        dict(customer_name="A", phone="7", address="B"),
+                        dict(customer_name="Ан", phone="70000000000", address="B"),
                         quote,
                         owner,
                     )
@@ -277,6 +287,8 @@ class ApplicationTests(unittest.TestCase):
             self.assertEqual(
                 connection.execute("SELECT customer_name FROM orders").fetchone()[0], "Old"
             )
+            self.assertEqual(connection.execute("SELECT price FROM products").fetchone()[0], 199000)
+            self.assertEqual(connection.execute("SELECT total FROM orders").fetchone()[0], 199000)
         self.assertEqual(len(list((old.parent / "backups").glob("*.db"))), 1)
 
     def test_long_search_is_rejected(self):
@@ -364,13 +376,37 @@ class ApplicationTests(unittest.TestCase):
         self.post(f"/admin/products/{product_id}/restore", {})
         self.assertIn("Изменённый товар", self.client.get("/").get_data(as_text=True))
 
+    def test_fractional_price_and_description(self):
+        self.login_admin()
+        values = dict(
+            name="Тест",
+            description="а" * 2000,
+            category="Сны",
+            price="12,35",
+            stock="999",
+            accent_color="#123456",
+            is_purchasable="on",
+        )
+        self.post("/admin/products/new", values)
+        pid, amount = self.sql("SELECT id,price FROM products WHERE name='Тест'")[0]
+        self.assertEqual(amount, 1235)
+        self.post(f"/cart/add/{pid}")
+        self.post("/cart", {f"quantity_{pid}": "2"})
+        self.assertIn("24,70 ₽", self.client.get("/cart").get_data(as_text=True))
+        self.post(f"/admin/products/{pid}/edit", dict(values, description="а" * 2001))
+        self.post(f"/admin/products/{pid}/edit", dict(values, price="12.345"))
+        self.assertEqual(
+            tuple(self.sql("SELECT length(description),price FROM products WHERE id=?", (pid,))[0]),
+            (2000, 1235),
+        )
+
     def test_admin_sees_order_snapshot(self):
         self.post("/checkout", self.checkout_data())
         row = self.sql("SELECT product_id, product_name, quantity, price FROM order_items")[0]
         self.assertTrue(row[1])
         self.login_admin()
         page = self.client.get("/admin").get_data(as_text=True)
-        self.assertIn(f"{row[1]} · {row[2]} шт. × {row[3]} ₽", page)
+        self.assertIn(f"{row[1]} · {row[2]} шт. × {row[3] // 100},{row[3] % 100:02d} ₽", page)
 
     def test_admin_changes_order_status(self):
         self.post("/checkout", self.checkout_data())
